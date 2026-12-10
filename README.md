@@ -9,8 +9,20 @@ Jeśli edytor jest już otwarty na innej mapie, wybierz **Maps → RTS_District*
 | WASD lub strzałki | Przesuwanie kamery względem kadru |
 | Q / E (przytrzymaj) | Obrót wokół środka kadru przy stałym nachyleniu |
 | Kółko myszy | Przybliżanie i oddalanie |
-| Lewy przycisk myszy na mapie | Rzut granatem we wskazane miejsce |
-| Prawy przycisk myszy na podłożu | Rozkaz ruchu dla żołnierza |
+| Lewy przycisk myszy na żołnierzu | Zaznaczenie jednego strzelca gracza |
+| Przeciągnięcie z lewym przyciskiem | Zaznaczenie wszystkich strzelców gracza w prostokącie |
+| Shift + lewy przycisk | Dodanie do zaznaczenia |
+| Prawy przycisk myszy na podłożu | Rozkaz ruchu dla zaznaczonych |
+| Prawy przycisk myszy na wrogu | Rozkaz ataku dla zaznaczonych |
+| G | Rzut granatem w miejsce pod kursorem |
+
+## Starcie drużyn
+
+Otwórz **Maps → SQUAD_3VS4** i uruchom **Play**. Mapę tworzy `Scripts/Create-RTSSquadMap.py`. To miasto z parkiem pośrodku, 36 budynkami, wrakami pojazdów, workami z piaskiem i zaporami. Na zachodzie stoi trzech polskich strzelców, którymi sterujesz. Ze wschodu idzie trzech rosyjskich strzelców prowadzonych przez komputer.
+
+Zaznacz strzelców przeciągnięciem i wyślij ich prawym przyciskiem. Strzelec sam strzela do najbliższego wroga, którego widzi w zasięgu karabinu. Pocisk leci po prostej i zatrzymuje się na pierwszej przeszkodzie. Każdy żołnierz ma 3 punkty życia, a trafienie zabiera 1. Kreski nad głową pokazują stan. Worki z piaskiem zatrzymują większość pocisków, ale strzelec za nimi nadal widzi i strzela ponad nimi. Przeciwnik po kontakcie chowa się za najbliższą zasłoną i przeskakuje do kolejnych, bliżej Twojej drużyny. Starcie kończy się, gdy jedna drużyna straci wszystkich żołnierzy.
+
+Na mapach `RTS_District` i `RTS_City` jest jeden żołnierz bez drużyny. Przyjmuje rozkazy bez zaznaczania.
 
 ## Uruchomienie i weryfikacja
 
@@ -26,7 +38,7 @@ W Play in Editor kliknij prawym przyciskiem po drugiej stronie budynku. Żołnie
 
 Podejdź do otworu drzwiowego i kliknij prawym przyciskiem podłogę wewnątrz. Dach, elewacja i strop powyżej żołnierza stają się półprzezroczyste. W obu kamienicach i biurach żołnierz może wejść po schodach na wyższą kondygnację. Po wyjściu budynek odzyskuje pełną widoczność.
 
-Kliknij lewym przyciskiem w ścianę albo w podłoże blisko niej. Wybuch odrywa cegły wokół trafienia. Po utracie podparcia mur nad wyłomem osuwa się. Trafienie w dach otwiera wyrwę w miejscu uderzenia. Gdy ubywa podpór, kolejne płyty przechylają się i spadają. Okna i drzwi są otworami w murze. Ściany i sekcje dachu są tworzone po uruchomieniu **Play**.
+Najedź kursorem na ścianę albo na podłoże blisko niej i naciśnij G. Wybuch odrywa cegły wokół trafienia. Po utracie podparcia mur nad wyłomem osuwa się. Trafienie w dach otwiera wyrwę w miejscu uderzenia. Gdy ubywa podpór, kolejne płyty przechylają się i spadają. Okna i drzwi są otworami w murze. Ściany i sekcje dachu są tworzone po uruchomieniu **Play**.
 
 Na `RTS_District` granat ma testową siłę **×10** i około **3,16×** większy promień. Cegły i płyty startują zgodnie z wektorem od miejsca wybuchu do fragmentu. Ten sam wybuch nadaje kierunek fragmentom, które ściana uwolni w kolejnych klatkach. Na mniejszej mapie `RTS_City` można sprawdzić standardowy granat.
 
