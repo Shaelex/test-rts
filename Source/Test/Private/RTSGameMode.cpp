@@ -10,16 +10,19 @@
 #include "RTSConcreteFracture.h"
 #include "RTSDestructionEffects.h"
 #include "RTSDestructionManager.h"
+#include "RTSHUD.h"
 #include "RTSMasonryBuilding.h"
 #include "RTSParkedVehicle.h"
 #include "RTSPlayerController.h"
 #include "RTSShockwave.h"
 #include "RTSSoldier.h"
+#include "RTSSquadAI.h"
 
 ARTSGameMode::ARTSGameMode()
 {
     DefaultPawnClass = ARTSCameraPawn::StaticClass();
     PlayerControllerClass = ARTSPlayerController::StaticClass();
+    HUDClass = ARTSHUD::StaticClass();
 }
 
 void ARTSGameMode::StartPlay()
@@ -52,25 +55,71 @@ void ARTSGameMode::StartPlay()
         }
     }
 
+    bool bHostileSquad = false;
     for (TActorIterator<ATargetPoint> Start(GetWorld()); Start; ++Start)
     {
         if (!Soldier && Start->ActorHasTag(TEXT("RTSSoldierStart")))
         {
             GrenadeStrength = Start->ActorHasTag(TEXT("RTSGrenadeStress")) ? 10.0f : 1.0f;
-            const float HalfHeight = GetDefault<ARTSSoldier>()->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
-            const FVector Location = Start->GetActorLocation() + FVector(0, 0, HalfHeight + 2.0f);
-            Soldier = GetWorld()->SpawnActor<ARTSSoldier>(Location, Start->GetActorRotation());
+            Soldier = SpawnSoldier(**Start, ERTSTeam::None);
+        }
+        else if (Start->ActorHasTag(TEXT("RTSSquadPL")))
+        {
+            SpawnSoldier(**Start, ERTSTeam::Poland);
+        }
+        else if (Start->ActorHasTag(TEXT("RTSSquadRU")))
+        {
+            bHostileSquad |= SpawnSoldier(**Start, ERTSTeam::Russia) != nullptr;
         }
         else if (Start->ActorHasTag(TEXT("RTSVehicleStart")))
         {
-            GetWorld()->SpawnActor<ARTSParkedVehicle>(Start->GetActorLocation(), Start->GetActorRotation());
+            ARTSParkedVehicle* Vehicle = GetWorld()->SpawnActor<ARTSParkedVehicle>(
+                Start->GetActorLocation(), Start->GetActorRotation());
+            if (Vehicle && Start->ActorHasTag(TEXT("RTSVehicleWreck")))
+            {
+                Vehicle->SetCondition(0.0f);
+            }
+            else if (Vehicle && Start->ActorHasTag(TEXT("RTSVehicleDamaged")))
+            {
+                Vehicle->SetCondition(0.45f);
+            }
         }
     }
-    if (Soldier && GetNetMode() != NM_DedicatedServer)
+    if (bHostileSquad)
+    {
+        if (ARTSSquadAI* Commander = GetWorld()->SpawnActor<ARTSSquadAI>())
+        {
+            Commander->SetTeam(ERTSTeam::Russia);
+        }
+    }
+    if (Soldiers.Num() > 0 && GetNetMode() != NM_DedicatedServer)
     {
         DestructionEffects = GetWorld()->SpawnActor<ARTSDestructionEffects>();
     }
     Super::StartPlay();
+}
+
+ARTSSoldier* ARTSGameMode::SpawnSoldier(const AActor& Start, ERTSTeam Team)
+{
+    const float HalfHeight = GetDefault<ARTSSoldier>()->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+    const FVector Location = Start.GetActorLocation() + FVector(0, 0, HalfHeight + 2.0f);
+    ARTSSoldier* Spawned = GetWorld()->SpawnActor<ARTSSoldier>(Location, Start.GetActorRotation());
+    if (Spawned)
+    {
+        Spawned->SetTeam(Team);
+        Soldiers.Add(Spawned);
+    }
+    return Spawned;
+}
+
+int32 ARTSGameMode::CountAlive(ERTSTeam Team) const
+{
+    int32 Count = 0;
+    for (const ARTSSoldier* Member : Soldiers)
+    {
+        Count += Member && Member->GetTeam() == Team && Member->IsAlive();
+    }
+    return Count;
 }
 
 ARTSMasonryBuilding* ARTSGameMode::FindInterior(const FVector& Feet) const

@@ -23,10 +23,17 @@ public:
     void GetWaveSamples(const FVector& Origin, TArray<FVector, TInlineAllocator<3>>& Samples) const;
     double GetBlastDistance(const FVector& Origin) const;
     float GetHealth() const { return Health; }
+    // Lets a map start with a vehicle that is already damaged (0 = wreck, 1 = intact).
+    void SetCondition(float HealthFraction);
 
 private:
+    void RefreshLook();
+
     UPROPERTY()
     TObjectPtr<UBoxComponent> Collision;
+
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> HealthBackground;
 
     UPROPERTY()
     TObjectPtr<UStaticMeshComponent> Body;

@@ -16,6 +16,8 @@ ARTSParkedVehicle::ARTSParkedVehicle()
 {
     SpawnCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+    // Soldiers can shelter behind any vehicle, intact or wrecked.
+    Tags.Add(TEXT("RTSCover"));
 
     Collision = CreateDefaultSubobject<UBoxComponent>(TEXT("VehicleCollision"));
     Collision->SetupAttachment(GetRootComponent());
@@ -65,8 +67,8 @@ ARTSParkedVehicle::ARTSParkedVehicle()
     AddWheel(TEXT("RearLeftWheel"), -76, -47);
     AddWheel(TEXT("RearRightWheel"), -76, 47);
 
-    AddPart(TEXT("HealthBackground"), Box.Object, Trim.Object, FVector(0, 0, 152), FVector(1.55, 0.26, 0.045))
-        ->SetCastShadow(false);
+    HealthBackground = AddPart(TEXT("HealthBackground"), Box.Object, Trim.Object, FVector(0, 0, 152), FVector(1.55, 0.26, 0.045));
+    HealthBackground->SetCastShadow(false);
     HealthFill = AddPart(TEXT("HealthFill"), Box.Object, Status.Object, FVector(0, 0, 156),
         FVector(HealthBarLength / 100.0f, 0.18, 0.04));
     HealthFill->SetCastShadow(false);
@@ -86,6 +88,19 @@ void ARTSParkedVehicle::ApplyBlast(const FRTSBlast& Blast, float Exposure)
     const double Falloff = 1.0 - Distance / ScaledRadius;
     Health = FMath::Max(0.0f, Health - static_cast<float>(
         FMath::Lerp(12.0, 66.0, Falloff) * Blast.Strength * Exposure));
+    RefreshLook();
+}
+
+void ARTSParkedVehicle::SetCondition(float HealthFraction)
+{
+    Health = MaxHealth * FMath::Clamp(HealthFraction, 0.0f, 1.0f);
+    RefreshLook();
+    // A wreck that was on the map from the start needs no status bar.
+    HealthBackground->SetVisibility(Health > 0.0f);
+}
+
+void ARTSParkedVehicle::RefreshLook()
+{
     const float Fraction = Health / MaxHealth;
     HealthFill->SetVisibility(Fraction > 0.0f);
     HealthFill->SetRelativeScale3D(FVector(HealthBarLength * Fraction / 100.0f, 0.18, 0.04));

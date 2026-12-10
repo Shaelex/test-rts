@@ -9,10 +9,14 @@
 
 | Element | Odpowiedzialność |
 |---|---|
-| `ARTSGameMode` | Przypisanie kontrolera i kamery, utworzenie żołnierza przy znaczniku startowym |
-| `ARTSPlayerController` | Sterowanie kamerą i ustalenie punktu kliknięcia na podłożu |
+| `ARTSGameMode` | Przypisanie kontrolera i kamery, utworzenie żołnierzy, drużyn i pojazdów przy znacznikach startowych |
+| `ARTSPlayerController` | Sterowanie kamerą, zaznaczanie kliknięciem i prostokątem, przekazanie rozkazu ruchu lub ataku |
 | `ARTSCameraPawn` | Projekcja, ruch po XY, obrót wokół środka kadru i limit zoomu |
-| `ARTSSoldier` | Postać zastępcza, wykonanie rozkazu ruchu po NavMesh i rzut granatem |
+| `ARTSSoldier` | Ruch po NavMesh, rzut granatem, drużyna, 3 punkty życia, wybór celu i ogień z karabinu |
+| `ARTSBullet` | Pocisk lecący po prostej. Zatrzymuje się na przeszkodzie albo zabiera punkt życia pierwszemu wrogowi na torze |
+| `RTSSquad` | Wspólne zasady drużyny: szyk przy rozkazie ruchu i miejsca za zasłonami |
+| `ARTSSquadAI` | Dowodzenie drużyną komputera: marsz na wroga, krycie się po kontakcie, skoki od zasłony do zasłony |
+| `ARTSHUD` | Punkty życia nad żołnierzami, prostokąt zaznaczenia, stan i wynik starcia |
 | `ARTSGrenade` | Łuk lotu, zderzenie z otoczeniem i efekt wybuchu |
 | `ARTSMasonryBuilding` | Instancje cegieł, sekcje kolizji ścian i detale elewacji |
 | `ARTSDestructionManager` | Kolejkowanie wybuchów, ubytki muru i wspólna pula fizyki Chaos |
@@ -21,15 +25,21 @@
 | `ARTSParkedVehicle` | Stan pojazdu, obrażenia od wybuchu i wygląd wraku |
 | `/Game/Maps/RTS_District` | Domyślna mapa z dziesięcioma budynkami, trzema pojazdami i większym zakresem kamery |
 | `/Game/Maps/RTS_City` | Mała mapa testowa z dwoma budynkami |
+| `/Game/Maps/SQUAD_3VS4` | Miasto z parkiem, 36 budynków, wraki i zasłony. Trzech strzelców gracza przeciw trzem strzelcom komputera |
 | `Project.RTS.Foundation.*` | Sprawdzenie konfiguracji oraz zachowania kamery |
 | `Project.RTS.City.Movement` | Sprawdzenie trasy wokół budynku i zachowania rozkazu po kliknięciu dachu w Play in Editor |
 | `Project.RTS.City.Grenade` | Sprawdzenie rzutu z pozycji żołnierza, łuku lotu i eksplozji na mapie w Play in Editor |
 | `Project.RTS.City.Destruction` | Sprawdzenie lokalnego otworu w dachu, pozostających podpór, opadania płyt i serii 96 żądań |
 | `Project.RTS.District.Vehicles` | Sprawdzenie rozmiaru dzielnicy, trafienia, obrażeń obszarowych i stanu wraku |
+| `Project.RTS.Foundation.RifleRules` | Sprawdzenie drużyn, trafienia pociskiem i trzech punktów życia |
+| `Project.RTS.Foundation.CoverSpots` | Sprawdzenie miejsc za zasłoną względem kierunku zagrożenia |
+| `Project.RTS.Squad.Battle` | Sprawdzenie składu drużyn, zaznaczania, rozkazów, pocisku na przeszkodzie i natarcia przeciwnika w Play in Editor |
 
 Skrypt `Scripts/Create-RTSCityMap.py` odtwarza mapę i jej materiały w projekcie UE 5.8 z włączonym Python Editor Script Plugin. Powierzchnie przyjmujące rozkazy ruchu mają tag `RTSMoveSurface`. Punkt startu jednostki to Target Point z tagiem `RTSSoldierStart`.
 
 Skrypt `Scripts/Create-RTSDistrictMap.py` tworzy większą mapę przy użyciu tych samych materiałów i reguł destrukcji. Znacznik `RTSCameraBounds` na podłożu rozszerza przesuwanie i zoom. Znaczniki `RTSVehicleStart` dodają nieruchome pojazdy. Wybuch rozlicza ich stan bezpośrednio, niezależnie od kolejki destrukcji murów.
+
+Skrypt `Scripts/Create-RTSSquadMap.py` tworzy mapę `SQUAD_3VS4` i materiał `M_Sandbag`. Uruchomiony zwykłym `python3` tylko sprawdza układ mapy i może zapisać jej szkic SVG. Znaczniki `RTSSquadPL` i `RTSSquadRU` stawiają strzelców obu drużyn. Znacznik `RTSVehicleStart` z dodatkowym tagiem `RTSVehicleWreck` albo `RTSVehicleDamaged` stawia wrak lub uszkodzony pojazd. Zasłoną dla drużyny komputera jest każdy aktor z tagiem `RTSCover`, czyli ściany z worków, zapory betonowe i wszystkie pojazdy.
 
 Skrypt `Scripts/Create-RTSGrenadeMaterial.py` odtwarza materiał `M_GrenadeGlow` używany podczas lotu i eksplozji.
 Skrypt `Scripts/Create-RTSDestructionFX.py` odtwarza teksturę i materiał obłoków w `/Game/Art/Destruction`.
@@ -101,8 +111,9 @@ Test z sekcjami dachu uruchomiono bez renderowania. Z 96 żądań kolejka przyj�
 
 ## Kolejność zadań
 
-1. **Zaznaczenie jednej jednostki.** Obecnie żołnierz jest gotowy do sterowania od startu i omija budynki po NavMesh. Przy dodawaniu zaznaczania uzgodnij sterowanie z rzutem granatem, który obecnie korzysta z LPM. Pokazuj wskaźnik dla wybranej jednostki i kieruj do niej rozkazy.
-2. **Grupa jednostek.** Dodaj zaznaczanie prostokątem i rozsyłanie rozkazu grupowego. Przydziel osobne cele w okolicy kliknięcia i sprawdź, czy jednostki mogą zakończyć rozkaz bez blokowania się w typowym przejściu.
-3. **Pierwszy cel rozgrywki.** Dodaj prostą misję zajęcia punktu, warunek ukończenia i restart. Sprawdź cały przebieg od uruchomienia mapy do ponownego podejścia.
+Zrobione na mapie `SQUAD_3VS4`: zaznaczanie kliknięciem i prostokątem, rozkaz grupowy z osobnymi miejscami w szyku, ogień z karabinu i prosty przeciwnik. Granat przeszedł z LPM na klawisz G.
+
+1. **Walka drużyn do dopracowania.** Żołnierze nie mają animacji, granat nie rani żołnierzy, a przeciwnik nie wchodzi do budynków i nie okrąża. Sprawdź w grze, czy drużyny nie blokują się w przejściach.
+2. **Pierwszy cel rozgrywki.** Dodaj prostą misję zajęcia punktu, warunek ukończenia i restart. Sprawdź cały przebieg od uruchomienia mapy do ponownego podejścia.
 
 Każdy krok ma kończyć się scenariuszem, który można samodzielnie odtworzyć z bieżącego stanu projektu.
